@@ -22,12 +22,16 @@ type CurrencyApiItem = {
 
 type WeatherApiResponse = {
   current?: {
-    time: string;
-    temperature_2m: number;
-    relative_humidity_2m: number;
-    apparent_temperature: number;
-    weather_code: number;
-    wind_speed_10m: number;
+    temp_c: number;
+    humidity: number;
+    feelslike_c: number;
+    wind_kph: number;
+    condition: {
+      text: string;
+    };
+  };
+  location?: {
+    localtime_epoch: number;
   };
 };
 
@@ -261,8 +265,9 @@ async function fetchRates(): Promise<DashboardRateItem[]> {
 }
 
 async function fetchWeather(): Promise<DashboardWeather> {
+  const apiKey = "c5fadf5a855cc09ad772f7e51d23248d";
   const data = await getJson<WeatherApiResponse>(
-    "https://api.open-meteo.com/v1/forecast?latitude=41.3111&longitude=69.2797&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m&timezone=Asia%2FTashkent"
+    `https://api.weatherapi.com/v1/current.json?key=${apiKey}&q=Tashkent&aqi=no`
   );
 
   const current = data.current;
@@ -272,12 +277,12 @@ async function fetchWeather(): Promise<DashboardWeather> {
   }
 
   return {
-    temperature: `${current.temperature_2m > 0 ? "+" : ""}${Math.round(current.temperature_2m)}°C`,
-    description: getWeatherDescription(current.weather_code),
-    humidity: `${current.relative_humidity_2m}%`,
-    wind: `${current.wind_speed_10m} km/soat`,
-    feelsLike: `${current.apparent_temperature > 0 ? "+" : ""}${Math.round(current.apparent_temperature)}°C`,
-    updatedAt: current.time.split("T")[1] ?? current.time
+    temperature: `${current.temp_c > 0 ? "+" : ""}${Math.round(current.temp_c)}°C`,
+    description: current.condition?.text || "Ob-havo ma'lumoti",
+    humidity: `${current.humidity}%`,
+    wind: `${Math.round(current.wind_kph)} km/soat`,
+    feelsLike: `${current.feelslike_c > 0 ? "+" : ""}${Math.round(current.feelslike_c)}°C`,
+    updatedAt: new Date(current.feelslike_c ? new Date().toISOString() : "").toLocaleTimeString("uz-UZ", { hour: "2-digit", minute: "2-digit" }) || "Hozir"
   };
 }
 
